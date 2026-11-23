@@ -19,6 +19,9 @@ Env:
     READOUT = spikes (default; output spike counts) | membrane (mean output
               membrane potential, output neurons integrate without firing)
     TAG = suffix for the report file (sweeps)
+    NEURON = lif (default) | sctn   (sctn: SCTN neuron dynamics, BINARY activation,
+             leak 2^-LF every step, reset to zero; see sctn.spiking_neuron.SCTNeuron)
+    LF=3 (SCTN leakage factor)
 """
 from __future__ import annotations
 
@@ -55,6 +58,10 @@ THRESH = 1.0
 SLOPE = float(os.environ.get("SLOPE", 10.0))
 CLIP = float(os.environ.get("CLIP", 0))
 READOUT = os.environ.get("READOUT", "spikes")
+NEURON = os.environ.get("NEURON", "lif")
+LF = int(os.environ.get("LF", 3))
+_LEAK = 2.0 ** -LF
+_GAIN = 2.0 ** (LF - 3) if LF >= 3 else 1.0
 STUCK_LOSS = 0.68          # final train loss above this = fold did not learn
 torch.set_num_threads(int(os.environ.get("TORCH_THREADS", 1)))
 LOGIT_SCALE = 10.0
@@ -82,6 +89,24 @@ def _lif(mem, cur):
     mem = BETA * mem + cur
     spk = _Spike.apply(mem - THRESH)
     return mem - spk * THRESH, spk
+
+
+def _sctn_integrate(mem, cur):
+    """SCTNeuron._kernel without firing: integrate, then leak (LP=0)."""
+    mem = mem + _GAIN * cur
+    return mem - mem * _LEAK
+
+
+def _sctn(mem, cur):
+    """SCTNeuron cycle: integrate, BINARY threshold, leak, reset to zero."""
+    mem = mem + _GAIN * cur
+    spk = _Spike.apply(mem - THRESH)
+    mem = mem - mem * _LEAK
+    return mem * (1.0 - spk.detach()), spk
+
+
+if NEURON == "sctn":
+    _lif = _sctn
 
 
 class SNN(nn.Module):
@@ -113,7 +138,7 @@ class SNN(nn.Module):
             m0, s0 = _lif(m0, (x[:, t] if seq else x) * self.gain + self.bias)
             m1, s1 = _lif(m1, self.fc1(s0))
             if READOUT == "membrane":
-                m2 = BETA * m2 + self.fc2(s1)
+                m2 = _sctn_integrate(m2, self.fc2(s1)) if NEURON == "sctn" else BETA * m2 + self.fc2(s1)
                 counts = counts + m2
             else:
                 m2, s2 = _lif(m2, self.fc2(s1))
@@ -146,7 +171,7 @@ def _quantized(net, bits: int):
     return q
 
 
-def fit_predict(X, y, tr, te, seed: int = SEED, quant_bits=()):
+def fit_predict(X, y, tr, te, seed: int = SEED, quant_bits=(), keep_net: bool = False):
     """Train on windows tr; return (P(seizure), label, hidden rate, final train loss) for te.
 
     quant_bits: also return {bits: P(seizure)} from the weights quantized after training.
@@ -199,6 +224,8 @@ def fit_predict(X, y, tr, te, seed: int = SEED, quant_bits=()):
     out = (prob, rate.argmax(dim=1).numpy(), hid, float(np.mean(losses)))
     if quant_bits:
         out += ({b: torch.softmax(infer(_quantized(net, b))[0], dim=1)[:, 1].numpy() for b in quant_bits},)
+    if keep_net:
+        out += ((net, mu, sd),)
     return out
 
 
@@ -234,7 +261,7 @@ def main():
     patients = args or [p.stem for p in sorted((F.BINS_ROOT if INPUT == "bins" else F.CACHE_ROOT).glob("chb*.npz"),
                                                key=lambda p: -p.stat().st_size)]
     workers = min(int(os.environ.get("WORKERS", 8)), len(patients))
-    print(f"SNN {'bins' if INPUT == 'bins' else FEATURE_LEVEL}: hidden={HIDDEN} T={T} epochs={EPOCHS} lr={LR} beta={BETA} slope={SLOPE} clip={CLIP} readout={READOUT} seed={SEED}"
+    print(f"SNN {'bins' if INPUT == 'bins' else FEATURE_LEVEL} neuron={NEURON}{f' LF={LF}' if NEURON == 'sctn' else ''}: hidden={HIDDEN} T={T} epochs={EPOCHS} lr={LR} beta={BETA} slope={SLOPE} clip={CLIP} readout={READOUT} seed={SEED}"
           f" | patients: {len(patients)} | workers: {workers}", flush=True)
 
     svm_csv = OUT_DIR / "svm_classifier_report.csv"
