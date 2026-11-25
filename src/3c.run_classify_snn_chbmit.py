@@ -22,6 +22,11 @@ Env:
     NEURON = lif (default) | sctn   (sctn: SCTN neuron dynamics, BINARY activation,
              leak 2^-LF every step, reset to zero; see sctn.spiking_neuron.SCTNeuron)
     LF=3 (SCTN leakage factor)
+    MAP = (off) | band | res   (INPUT=bins only) fixed topographic layer between the
+          encoder and the hidden layer, after Hadad et al. 2024: every channel is spread
+          over an 11x11 scalp grid with fixed Gaussian weights. band: resonators are first
+          pooled by one neuron per channel and band (4 maps). res: one map per resonator
+          frequency (28 maps). Only a gain and a bias per map are trained in these layers.
 """
 from __future__ import annotations
 
@@ -109,6 +114,27 @@ if NEURON == "sctn":
     _lif = _sctn
 
 
+MAP = os.environ.get("MAP", "")
+MAP_N = 11
+MAP_SIGMA = float(os.environ.get("MAP_SIGMA", 1.0))
+# 10-20 positions in [-1, 1]; a bipolar channel sits at the midpoint of its two electrodes
+_XY = {"FP1": (-0.27, 0.95), "F7": (-0.81, 0.59), "T7": (-0.95, 0.0), "CZ": (0.0, 0.0), "C4": (0.5, 0.0),
+       "T8": (0.95, 0.0), "P7": (-0.81, -0.59), "P3": (-0.55, -0.55), "PZ": (0.0, -0.55), "P4": (0.55, -0.55),
+       "P8": (0.81, -0.59), "O1": (-0.27, -0.95), "O2": (0.27, -0.95), "FT9": (-0.88, 0.2), "FT10": (0.88, 0.2)}
+
+
+def topo_weights(n: int = MAP_N, sigma: float = MAP_SIGMA):
+    """[positions inside the head circle, channels] Gaussian weights, peak 1 at the channel position."""
+    g = np.zeros((n, n, len(F.CHANNELS)))
+    xs, ys = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    for c, ch in enumerate(F.CHANNELS):
+        a, b = (_XY[e] for e in ch.split("-"))
+        cx, cy = (min(int(((a[k] + b[k]) / 2 + 1) / 2 * n), n - 1) for k in (0, 1))
+        g[:, :, c] = np.exp(-((xs - cx) ** 2 + (ys - cy) ** 2) / (2 * sigma ** 2))
+    inside = np.sqrt((xs - (n - 1) / 2) ** 2 + (ys - (n - 1) / 2) ** 2) - 0.5 <= (n - 1) / 2
+    return torch.tensor(g[inside], dtype=torch.float32)
+
+
 class SNN(nn.Module):
     """Encoder LIF (one neuron per feature) -> hidden LIF -> output LIF.
 
@@ -123,19 +149,44 @@ class SNN(nn.Module):
         super().__init__()
         self.gain = nn.Parameter(torch.ones(n_in))
         self.bias = nn.Parameter(torch.full((n_in,), 0.5))
+        self.n_ch = len(F.CHANNELS)
+        if MAP:
+            self.register_buffer("G", topo_weights())                    # [P, channels]
+            sizes = [len(F.BAND_RESONATORS[b]) for b in F.BANDS]
+            pool = torch.zeros(sum(sizes), len(sizes))                    # resonator -> band mean
+            for b, (lo, k) in enumerate(zip(np.cumsum([0] + sizes[:-1]), sizes)):
+                pool[lo:lo + k, b] = 1.0 / k
+            self.register_buffer("pool", pool)
+            n_maps = len(sizes) if MAP == "band" else sum(sizes)
+            self.band_g = nn.Parameter(torch.ones(len(sizes))); self.band_b = nn.Parameter(torch.zeros(len(sizes)))
+            self.map_g = nn.Parameter(torch.ones(n_maps, 1)); self.map_b = nn.Parameter(torch.zeros(n_maps, 1))
+            n_in = n_maps * self.G.shape[0]
         self.fc1 = nn.Linear(n_in, n_hidden)
         self.fc2 = nn.Linear(n_hidden, n_out)
+        self.map_rate = 0.0
 
     def forward(self, x):
         seq = x.dim() == 3
         steps = x.shape[1] if seq else T
-        m0 = x.new_zeros(x.shape[0], self.gain.numel())
-        m1 = x.new_zeros(x.shape[0], self.fc1.out_features)
-        m2 = x.new_zeros(x.shape[0], self.fc2.out_features)
+        B = x.shape[0]
+        m0 = x.new_zeros(B, self.gain.numel())
+        m1 = x.new_zeros(B, self.fc1.out_features)
+        m2 = x.new_zeros(B, self.fc2.out_features)
+        if MAP:
+            mb = x.new_zeros(B, self.n_ch, self.pool.shape[1])
+            mt = x.new_zeros(B, self.map_g.shape[0], self.G.shape[0])
         counts = torch.zeros_like(m2)
-        hid = 0.0
+        hid = 0.0; mrate = 0.0
         for t in range(steps):
             m0, s0 = _lif(m0, (x[:, t] if seq else x) * self.gain + self.bias)
+            if MAP:
+                z = s0.view(B, self.n_ch, -1)                             # [B, channel, resonator]
+                if MAP == "band":
+                    mb, z = _lif(mb, (z @ self.pool) * self.band_g + self.band_b)
+                # [B, map, position]: every channel spread over the grid
+                mt, s0 = _lif(mt, torch.einsum("bcf,pc->bfp", z, self.G) * self.map_g + self.map_b)
+                mrate = mrate + float(s0.mean())
+                s0 = s0.flatten(1)
             m1, s1 = _lif(m1, self.fc1(s0))
             if READOUT == "membrane":
                 m2 = _sctn_integrate(m2, self.fc2(s1)) if NEURON == "sctn" else BETA * m2 + self.fc2(s1)
@@ -144,6 +195,7 @@ class SNN(nn.Module):
                 m2, s2 = _lif(m2, self.fc2(s1))
                 counts = counts + s2
             hid = hid + s1.mean()
+        self.map_rate = mrate / steps
         scale = 1.0 if READOUT == "membrane" else LOGIT_SCALE
         return counts / steps * scale, hid / steps
 
@@ -261,7 +313,7 @@ def main():
     patients = args or [p.stem for p in sorted((F.BINS_ROOT if INPUT == "bins" else F.CACHE_ROOT).glob("chb*.npz"),
                                                key=lambda p: -p.stat().st_size)]
     workers = min(int(os.environ.get("WORKERS", 8)), len(patients))
-    print(f"SNN {'bins' if INPUT == 'bins' else FEATURE_LEVEL} neuron={NEURON}{f' LF={LF}' if NEURON == 'sctn' else ''}: hidden={HIDDEN} T={T} epochs={EPOCHS} lr={LR} beta={BETA} slope={SLOPE} clip={CLIP} readout={READOUT} seed={SEED}"
+    print(f"SNN {'bins' if INPUT == 'bins' else FEATURE_LEVEL} neuron={NEURON}{f' LF={LF}' if NEURON == 'sctn' else ''}{f' map={MAP}' if MAP else ''}: hidden={HIDDEN} T={T} epochs={EPOCHS} lr={LR} beta={BETA} slope={SLOPE} clip={CLIP} readout={READOUT} seed={SEED}"
           f" | patients: {len(patients)} | workers: {workers}", flush=True)
 
     svm_csv = OUT_DIR / "svm_classifier_report.csv"
