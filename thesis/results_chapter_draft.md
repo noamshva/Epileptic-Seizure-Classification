@@ -71,13 +71,13 @@ Both models keep their accuracy down to 5 bits. At 4 bits the mean loss is not s
 The detector protocol was fixed on 17 November 2026, before the test data was scored. The test data was scored once.
 
 - Training data of a patient: the seizure recordings, plus two minutes from each seizure-free recording as extra background.
-- Decision: the default threshold of each model. An alarm is raised after 5 consecutive flagged windows.
+- Decision: the default threshold of each model. A detection is declared after 5 consecutive flagged windows.
 - Sensitivity and delay: leave one recording out over the seizure recordings.
-- False alarms: four new random minutes from each of the 545 seizure-free recordings, 36.3 hours in total.
+- False detections: four new random minutes from each of the 545 seizure-free recordings, 36.3 hours in total.
 
 ### Results
 
-| Model | Seizures detected | False alarms per hour | 95% interval | Median delay |
+| Model | Seizures detected | False detections per hour | 95% interval | Median delay |
 |---|---|---|---|---|
 | SVM, SCTN | 175 of 185 (94.6%) | 0.80 | 0.34 to 1.38 | 6 s |
 | SNN, SCTN, seed 0 | 178 of 185 (96.2%) | 1.16 | 0.65 to 1.76 | 7 s |
@@ -88,15 +88,15 @@ The detector protocol was fixed on 17 November 2026, before the test data was sc
 
 Intervals are from a bootstrap over patients. Source: `fa_ci_final.csv`, `detection_delay_k5.csv`.
 
-![False alarms per patient](figures/fig_false_alarms_per_patient.png)
+![False detections per patient](figures/fig_false_alarms_per_patient.png)
 
-Figure 3. False alarms per hour for each patient in the final test. Each patient has about 1.5 hours of test data, so a single alarm moves a bar by about 0.7 per hour.
+Figure 3. False detections per hour for each patient in the final test. Each patient has about 1.5 hours of test data, so a single false detection moves a bar by about 0.7 per hour.
 
-All models detect between 92% and 97% of the seizures with a median delay of 6 to 8 seconds. The differences in false alarms between the models are not significant on 36 hours, with one exception: SNN seed 1 is worse than seeds 0 and 2. The SCTN detector has 0.52 fewer false alarms per hour than the FFT detector, but the 95% interval of this difference runs from −0.12 to +1.42.
+All models detect between 92% and 97% of the seizures with a median delay of 6 to 8 seconds. The differences in false detections between the models are not significant on 36 hours, with one exception: SNN seed 1 is worse than seeds 0 and 2. The SCTN detector has 0.52 fewer false detections per hour than the FFT detector, but the 95% interval of this difference runs from −0.12 to +1.42.
 
-One patient (chb16) has the largest share of missed seizures. The models miss 2 to 10 of its 10 seizures, and with the SVM it accounts for 5 of the 10 misses. False alarms are concentrated in a few patients.
+One patient (chb16) has the largest share of missed seizures. The models miss 2 to 10 of its 10 seizures, and with the SVM it accounts for 5 of the 10 misses. False detections are concentrated in a few patients.
 
-### False alarms near seizures
+### False detections near seizures
 
 The guard band is excluded from the test above. To see how the detector behaves there, the 5 minutes on each side of every seizure were encoded separately (30.2 hours) and scored by leave one recording out with the same frozen detector.
 
@@ -110,19 +110,19 @@ The guard band is excluded from the test above. To see how the detector behaves 
 | First minute after the end | 3.0 | 35.2 | 37.5 | 25.0 |
 | 1 to 5 min after the end | 11.7 | 11.6 | 10.2 | 9.2 |
 
-Values are false alarms per hour. Source: `fa_context_ci_k5.csv`.
+Values are false detections per hour. Source: `fa_context_ci_k5.csv`.
 
-![Alarms near seizures](figures/fig_alarms_near_seizures.png)
+![Detections near seizures](figures/fig_alarms_near_seizures.png)
 
-Figure 4. Alarms per hour in one-minute steps before seizure onset and after seizure end. The grey band is the range of the final test rates.
+Figure 4. Detections per hour in one-minute steps before seizure onset and after seizure end. The grey band is the range of the final test rates.
 
 Three observations follow.
 
-First, all detectors keep alarming after a seizure ends. With the SVM, 67 of 185 seizures have an alarm in the minute after the annotated end, and the rate stays raised for about 3 minutes. Both SCTN models alarm more than the FFT model in that first minute.
+First, all detectors keep raising detections after a seizure ends. With the SVM, 67 of 185 seizures have a detection in the minute after the annotated end, and the rate stays raised for about 3 minutes. Both SCTN models raise more detections than the FFT model in that first minute.
 
-Second, before onset only the last minute is raised (27 of 185 seizures). Many of these alarms are early detections of a seizure whose annotated onset is slightly late.
+Second, before onset only the last minute is raised (27 of 185 seizures). Many of these are early detections of a seizure whose annotated onset is slightly late.
 
-Third, the false alarm rate of the final test is an interictal rate. It also benefits from two minutes of each test recording being in the training data. On seizure-free recordings that the model never saw, the rate is 1.5 to 2 times higher. This difference is not significant for any single model. The higher rate in seizure recordings away from seizures rests on 5.9 hours and is not significant once the patient mix is matched (p = 0.51 for the SVM).
+Third, the false detection rate of the final test is an interictal rate. It also benefits from two minutes of each test recording being in the training data. On seizure-free recordings that the model never saw, the rate is 1.5 to 2 times higher. This difference is not significant for any single model. The higher rate in seizure recordings away from seizures rests on 5.9 hours and is not significant once the patient mix is matched (p = 0.51 for the SVM).
 
 ## 5. Generalisation across patients
 
@@ -141,8 +141,8 @@ The case for SCTN is therefore architectural and not a lower operation count. Th
 - SCTN is ahead of FFT with the SVM. With a random forest the two feature sets are tied (0.963 against 0.959, 14 of 24 patients, p = 0.29). The advantage therefore depends on the classifier.
 - The 100 µV full scale and the SNN settings were chosen on the same recordings that give the AUC values. The 200 µV result reduces this concern for the scale only.
 - The burstiness feature is computed from the spike trains outside the spiking domain. Only the binned spike-train SNN works without it.
-- The false alarm estimate rests on 36.3 hours and has a wide interval. It is measured on sampled minutes and not on continuous recordings.
-- The periods around seizures are excluded from the false alarm rate.
+- The false detection estimate rests on 36.3 hours and has a wide interval. It is measured on sampled minutes and not on continuous recordings.
+- The periods around seizures are excluded from the false detection rate.
 - The models are patient-specific.
 - The SNN results near seizures and under weight rounding use one seed. The spike-train SNN has one seed in the final test.
 - All results come from one dataset.

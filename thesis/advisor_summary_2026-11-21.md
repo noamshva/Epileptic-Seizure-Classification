@@ -14,10 +14,10 @@ Main results:
 | Window AUC, SNN on the 40 SCTN features (3 seeds) | 0.957 | |
 | Window AUC, SNN directly on spike trains | 0.943 | |
 | Seizures detected, SVM (final test) | 175 of 185 | 173 of 185 |
-| False alarms per hour, SVM (final test, 36.3 h) | 0.80 | 1.32 |
+| False detections per hour, SVM (final test, 36.3 h) | 0.80 | 1.32 |
 | Median detection delay, SVM | 6 s | 7 s |
 
-The SNN on SCTN features detects 178 to 179 of 185 seizures at 0.96 to 2.04 false alarms per hour, depending on the random seed.
+The SNN on SCTN features detects 178 to 179 of 185 seizures at 0.96 to 2.04 false detections per hour, depending on the random seed.
 
 ## Four points I would like to agree on
 
@@ -32,8 +32,8 @@ The SNN on SCTN features detects 178 to 179 of 185 seizures at 0.96 to 2.04 fals
 ## Limits I will state in the thesis
 
 - SCTN is ahead of FFT with the SVM. With a random forest the two are tied (0.963 against 0.959, p = 0.29), so the advantage depends on the classifier.
-- The difference in false alarms between SCTN and FFT is not significant on 36 hours (difference 0.52 per hour, 95% interval −0.12 to +1.42).
-- The false alarm rate is an interictal rate. The 5 minutes around each seizure are excluded. In the minute after a seizure ends the detector often alarms again (67 of 185 seizures).
+- The difference in false detections between SCTN and FFT is not significant on 36 hours (difference 0.52 per hour, 95% interval −0.12 to +1.42).
+- The false detection rate is an interictal rate. The 5 minutes around each seizure are excluded. In the minute after a seizure ends the detector often raises a detection again (67 of 185 seizures).
 - The detectors are patient-specific. Trained on other patients only, the AUC is 0.83 for all models.
 - One patient (chb16) accounts for half of the missed seizures with the SVM (5 of 10).
 - One dataset only.

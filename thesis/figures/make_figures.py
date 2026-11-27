@@ -64,7 +64,7 @@ def fig_fa_patient():
                      fontsize=9, loc="left", color=INK)
         ax.grid(axis="y", visible=False); ax.set_ylim(-0.7, len(order) - 0.3)
     axes[0].set_yticks(y, order)
-    axes[1].set_xlabel("False alarms per hour (final test, about 1.5 h per patient)")
+    axes[1].set_xlabel("False detections per hour (final test, about 1.5 h per patient)")
     save(fig, "fig_false_alarms_per_patient")
 
 
@@ -84,7 +84,7 @@ def fig_peri():
         ax.set_ylim(0, 40)
     axes[0].set_xlim(-5.2, 0); axes[1].set_xlim(0, 5.2)
     axes[0].set_xlabel("Minutes before seizure onset"); axes[1].set_xlabel("Minutes after seizure end")
-    axes[0].set_ylabel("Alarms per hour")
+    axes[0].set_ylabel("Detections per hour")
     axes[1].spines["left"].set_visible(False); axes[1].tick_params(axis="y", length=0)
     axes[1].text(0.08, 1.9, "final test rate (0.80 to 1.32)", fontsize=7.5, color=INK2, va="bottom")
     axes[0].legend(loc="upper left")
