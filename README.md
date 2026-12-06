@@ -39,7 +39,9 @@ EEG raw ──▶ SCTN resonator bank ──▶ burstiness features ──▶ cl
 | [src/2.analyze_chbmit.py](src/2.analyze_chbmit.py) | **Analyze** — SCTN-vs-FFT spectrograms, per-channel grids, topography (mirrors the SA paper's Figs 4/6/7) for one example recording |
 | [src/3.run_classify_chbmit.py](src/3.run_classify_chbmit.py) | **Classify** — SVM on burstiness features; per-patient LORO + stratified, confusion matrix |
 | [src/3b.run_classify_rf_chbmit.py](src/3b.run_classify_rf_chbmit.py) | Same harness with a Random Forest (check only, not reported) |
-| [src/3c.run_classify_snn_chbmit.py](src/3c.run_classify_snn_chbmit.py) | **Classify** with a three-layer SNN (surrogate gradient), on the 40 features or on binned spikes (`INPUT=bins`) |
+| [src/3c.run_classify_snn_chbmit.py](src/3c.run_classify_snn_chbmit.py) | **Classify** with a three-layer SNN (surrogate gradient), on the 40 features or on binned spikes (`INPUT=bins`), with LIF neurons or SCTN neurons (`NEURON=sctn`) |
+| [src/verify_sctn_classifier.py](src/verify_sctn_classifier.py) | Checks the SCTN classifier forward pass against the library `SCTNeuron` |
+| [src/3d.run_classify_stdp_chbmit.py](src/3d.run_classify_stdp_chbmit.py) | Supervised-STDP classifier on the features or on spike trains (tested, not used) |
 | [src/cache_features.py](src/cache_features.py) | Cache features per patient (`--bins`, `--fft`, `--gamma`, `--peri`) |
 | [src/compare_fft_vs_sctn.py](src/compare_fft_vs_sctn.py) | FFT vs SCTN window AUC per patient, with Wilcoxon tests |
 | [src/svm_feature_sets.py](src/svm_feature_sets.py) | SVM AUC for the feature sets with and without Gamma |
@@ -107,7 +109,7 @@ cross-file imports use `importlib`, so nothing needs to be importable as a modul
 | Window | 2 s, 50 % overlap (Shoeb 2010) |
 | Feature | burstiness = std of 10-ms-binned spike density, mean per (channel, band) → 40-D |
 | Guard band | 5 min around each seizure; interictal pool subsampled to match seizure-minute count per EDF |
-| Classifiers | SVM-RBF (C=1, γ=scale, class-balanced) · SNN (encoder, 64 hidden LIF neurons, output) |
+| Classifiers | SVM-RBF (C=1, γ=scale, class-balanced) · SNN (encoder, 64 hidden neurons, output) with LIF neurons or SCTN neurons |
 | Evaluation | leave-one-recording-out (honest) + stratified 5-fold (leaky, for reference) |
 
 ## Frozen detector protocol (fixed 2026-11-17, before the final test data was scored)
@@ -124,6 +126,10 @@ cross-file imports use `importlib`, so nothing needs to be importable as a modul
 - False alarms: four new random minutes from every seizure-free recording
   (`dataset/spikes_raw_free2`, encoder `SEIZURE_FREE=1 FREE_SEED=1
   FREE_MINUTES=4`), scored once: `FINAL=1 ALARM_RUN=5 python src/eval_false_alarms.py <model>`.
+- Addition of 2026-12-06: the SCTN classifier was built after the protocol was
+  fixed. It was scored on the same test data once, after this extra run was
+  approved, with settings fixed before the run (`NEURON=sctn INPUT=bins
+  READOUT=membrane LR=0.002 CLIP=1 EPOCHS=60 SEED=0`, default threshold, 5 windows).
 
 ## Performance note
 
@@ -145,6 +151,7 @@ faster and bit-identical** to the on-disk spikes — which makes encoding the fu
 | SCTN 280-D + SVM | 0.967 |
 | SCTN 40-D + SNN (3 seeds) | 0.957 |
 | SCTN binned spikes + SNN | 0.943 |
+| SCTN binned spikes + SCTN classifier (3 seeds) | 0.956 |
 | FFT band power + SVM | 0.932 |
 | FFT band power, clipped at 100 µV, + SVM | 0.949 |
 
@@ -162,6 +169,7 @@ encoder, which removed the amplitude difference between classes.
 | SVM, SCTN | 175/185 | 0.80 | 6 s |
 | SNN, SCTN (seeds 0 / 1 / 2) | 178 / 179 / 178 | 1.16 / 2.04 / 0.96 | 7 s |
 | SNN, binned spikes | 171/185 | 1.07 | 8 s |
+| SCTN classifier, binned spikes | 177/185 | 1.24 | 7 s |
 | SVM, FFT | 173/185 | 1.32 | 7 s |
 
 95% patient-bootstrap intervals (`src/fa_ci.py`): SVM SCTN 0.34 to 1.38/h, SVM FFT
@@ -173,6 +181,19 @@ its 48 in chb20. Cross-patient (leave one patient out) AUC is 0.83 for all
 models, so the detectors stay patient-specific.
 
 **Additional tests** (run after the final test, none of them uses the final test data):
+
+*SCTN classifier* (`NEURON=sctn`). The classifier built from SCTN neurons reaches
+0.956 on the binned spikes (seeds 0.954 / 0.956 / 0.957). It is higher than the LIF
+spike-train SNN on 20 of 24 patients (p < 0.0001). Against the SVM on 40 SCTN
+features it is higher on 6 and lower on 18 (p = 0.13). Its forward pass matches the
+library neuron spike for spike (`src/verify_sctn_classifier.py`).
+
+*STDP* (`src/3d.run_classify_stdp_chbmit.py`). Supervised STDP gives 0.946 on the
+40 features (3 seeds) and 0.924 as a fully spiking network on spike trains (seed 0).
+
+*Topographic map* (branch `topo-map-test`). A fixed 2D map before the SCTN
+classifier gives 0.949 (one map per band) and 0.955 (one map per resonator) against
+0.954 without a map (seed 0, p = 0.056 and p = 0.86). Not used.
 
 *Gamma band* (`src/svm_feature_sets.py`). Adding the 7 Gamma resonators per
 channel does not help: 50-D 0.962 against 0.962 for 40-D (p = 0.90), 350-D 0.965
@@ -186,8 +207,10 @@ bits with no retraining, seed 0, mean AUC:
 |---|---|---|---|---|---|---|---|
 | SNN, 40 SCTN features | 0.958 | 0.958 | 0.958 | 0.957 | 0.955 | 0.938 | 0.694 |
 | SNN, binned spikes | 0.941 | 0.941 | 0.941 | 0.940 | 0.935 | 0.913 | 0.755 |
+| SCTN classifier, binned spikes | 0.954 | 0.954 | 0.954 | 0.954 | 0.954 | 0.936 | 0.797 |
 
-Both models keep their accuracy down to 5 bits. At 4 bits the mean loss is not
+The SCTN classifier keeps its accuracy down to 4 bits (worst patient −0.007) and
+loses 0.019 at 3 bits (p = 0.027). The two LIF models keep their accuracy down to 5 bits. At 4 bits the mean loss is not
 significant, but one patient (chb12, binned spikes) loses 0.11. The loss at 3
 bits is significant (p = 0.003 and p = 0.0004). Leak and threshold were not rounded.
 

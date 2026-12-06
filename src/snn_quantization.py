@@ -61,7 +61,7 @@ def main():
             print(f"  {r['patient']}: " + "  ".join(f"{k}={v:.3f}" for k, v in r.items() if k != "patient"),
                   flush=True)
     df = pd.DataFrame(rows).sort_values("patient")
-    out = _OUT / f"snn_quantization_{snn.INPUT}.csv"
+    out = _OUT / f"{snn.NEURON.replace('lif', 'snn')}_quantization_{snn.INPUT}.csv"
     df.to_csv(out, index=False)
     print(df.drop(columns="patient").mean().round(4).to_string())
     for b in BITS:

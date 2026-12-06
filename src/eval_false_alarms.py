@@ -51,7 +51,8 @@ AUGMENT = os.environ.get("AUGMENT", "0") == "1"
 FINAL = os.environ.get("FINAL", "0") == "1"
 MODEL = next((a for a in sys.argv[1:] if a in ("svm", "snn", "fft")), "svm")
 BINS = MODEL == "snn" and os.environ.get("INPUT", "features") == "bins"
-NAME = (("snn_bins" if BINS else MODEL) + ("_aug" if AUGMENT else "") + ("_final" if FINAL else "")
+_SCTN = MODEL == "snn" and os.environ.get("NEURON", "lif") == "sctn"
+NAME = (("sctn" if _SCTN else "snn" if BINS else MODEL) + ("_bins" if BINS else "") + ("_aug" if AUGMENT else "") + ("_final" if FINAL else "")
         + (f"_s{os.environ['SEED']}" if MODEL == "snn" and "SEED" in os.environ else ""))
 _OUT = Path(os.environ.get("PIPELINE_DATA_ROOT", str(_SRC.parent))) / "analysis" / "stats"
 

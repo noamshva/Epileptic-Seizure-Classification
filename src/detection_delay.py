@@ -24,7 +24,7 @@ K = int(os.environ.get("ALARM_RUN", 3))
 
 
 def delays(name: str) -> pd.DataFrame:
-    thr = 0.5 if name.startswith("snn") else 0.0
+    thr = 0.5 if name.startswith(("snn", "sctn")) else 0.0
     rows = []
     for f in sorted((_OUT / f"fa_scores_{name}").glob("chb*.npz")):
         d = np.load(f)
