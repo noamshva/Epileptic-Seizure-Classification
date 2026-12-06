@@ -74,3 +74,4 @@ dataset/fft_cache*/
 backups/
 
 dataset/gamma_cache*/
+.venv_docs/
