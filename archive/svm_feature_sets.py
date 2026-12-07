@@ -6,7 +6,7 @@
 Needs: cache_features.py, cache_features.py --gamma, cache_features.py --fft.
 Writes analysis/stats/svm_feature_sets.csv.
 
-Usage: python -u src/svm_feature_sets.py [chb01 ...]
+Usage: python -u archive/svm_feature_sets.py [chb01 ...]
 """
 from __future__ import annotations
 

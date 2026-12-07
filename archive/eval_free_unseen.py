@@ -9,9 +9,9 @@ plus the other groups, score the held-out group. The final test data
 Writes analysis/stats/free_unseen_<model>_k<K>.csv.
 
 Usage:
-    ALARM_RUN=5 python -u src/eval_free_unseen.py svm
-    ALARM_RUN=5 python -u src/eval_free_unseen.py fft
-    ALARM_RUN=5 SEED=0 python -u src/eval_free_unseen.py snn
+    ALARM_RUN=5 python -u archive/eval_free_unseen.py svm
+    ALARM_RUN=5 python -u archive/eval_free_unseen.py fft
+    ALARM_RUN=5 SEED=0 python -u archive/eval_free_unseen.py snn
 """
 from __future__ import annotations
 

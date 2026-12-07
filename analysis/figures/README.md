@@ -1,6 +1,6 @@
 # figures/
 
-PNGs written by `src/2.analyze_chbmit.py`, modelled on Figures 4, 6, and 7 of
+PNGs written by `archive/2.analyze_chbmit.py`, modelled on Figures 4, 6, and 7 of
 Hadad et al. (2024) but adapted to seizure vs non-seizure.
 
 | File | Content |

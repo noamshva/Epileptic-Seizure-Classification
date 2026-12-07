@@ -3,7 +3,7 @@
 Poisson / Clopper-Pearson treat alarms and seizures as independent. The patient
 bootstrap resamples patients, so it also covers alarms clustering in a few patients.
 
-Usage: python src/fa_ci.py svm_final fft_final snn_final_s0 ...   (reads false_alarms_<name>_k5.csv)
+Usage: python archive/fa_ci.py svm_final fft_final snn_final_s0 ...   (reads false_alarms_<name>_k5.csv)
 """
 import sys
 from pathlib import Path

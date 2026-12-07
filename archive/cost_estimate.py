@@ -2,7 +2,7 @@
 and SNN vs SVM classifier. Counts only; no energy model.
 
 Usage:
-    python -u src/cost_estimate.py [chb01 chb08 ...]   # patients for the classifier part
+    python -u archive/cost_estimate.py [chb01 chb08 ...]   # patients for the classifier part
 """
 from __future__ import annotations
 

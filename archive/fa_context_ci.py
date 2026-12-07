@@ -10,7 +10,7 @@ many seizures have an alarm in the minute before onset and after the end.
 
 Writes analysis/stats/fa_context_ci_k<K>.csv.
 
-Usage: ALARM_RUN=5 python src/fa_context_ci.py svm fft snn_s0
+Usage: ALARM_RUN=5 python archive/fa_context_ci.py svm fft snn_s0
 """
 import sys
 from pathlib import Path
@@ -43,6 +43,8 @@ def load(m):
     """({context: (alarms[24], hours[24])}, seizure counts)"""
     out = {}
     for ctx, f in (("final", f"false_alarms_{_final_name(m)}_k{K}.csv"), ("unseen_free", f"free_unseen_{m}_k{K}.csv")):
+        if not (STATS / f).exists():
+            continue
         t = pd.read_csv(STATS / f).set_index("patient").loc[PATS]
         out[ctx] = (t.false_alarms.to_numpy(float), t.free_hours.to_numpy(float))
     z = {k: ([], []) for k in ZONES}
@@ -83,6 +85,8 @@ def main():
     print(df.round(2).to_string(index=False))
 
     def diff(x, y, label):
+        if x not in boot or y not in boot:
+            return
         d = boot[x] - boot[y]
         print(f"{label}: {d.mean():+.2f}/h, 95% [{np.percentile(d, 2.5):+.2f}, {np.percentile(d, 97.5):+.2f}]")
 
@@ -100,6 +104,8 @@ def main():
     print("Patient mix matched:")
     for m in models:
         for ref in ORDER[:2]:
+            if ref not in data[m]:
+                continue
             r = data[m][ref][0] / data[m][ref][1]
             for z in ORDER[2:]:
                 a, h = data[m][z]

@@ -6,7 +6,7 @@ above threshold. False alarms are counted on the tuning half of the seizure-free
 recordings by default (HALF=tune | held | all).
 
 Usage:
-    python -u src/fa_tradeoff.py svm fft snn
+    python -u archive/fa_tradeoff.py svm fft snn
 """
 from __future__ import annotations
 

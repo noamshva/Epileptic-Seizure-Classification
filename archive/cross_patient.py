@@ -6,8 +6,8 @@ statistics first (unlabelled calibration); default scales with the training
 patients only.
 
 Usage:
-    python -u src/cross_patient.py svm
-    PATIENT_SCALE=1 python -u src/cross_patient.py snn
+    python -u archive/cross_patient.py svm
+    PATIENT_SCALE=1 python -u archive/cross_patient.py snn
 """
 from __future__ import annotations
 

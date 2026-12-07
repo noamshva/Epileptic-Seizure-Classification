@@ -41,7 +41,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 #                       CONFIG
 # ============================================================
 
-# Paths - handle running from either src/ or root directory
+# Paths - handle running from either the script folder or root directory
 import os as _os
 from pathlib import Path as _Path
 

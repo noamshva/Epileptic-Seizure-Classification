@@ -44,4 +44,4 @@
 
 ## Checks
 
-The code of the notebook was compared with the scripts of the full experiments (in `src/`) on patient chb01: the spike trains, the classifier input and the classifier output are identical.
+The code of the notebook was compared with the scripts of the full experiments (now in `archive/`) on patient chb01: the spike trains, the classifier input and the classifier output are identical.

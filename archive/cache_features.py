@@ -25,12 +25,12 @@ windows near seizures instead: guard-band minutes plus the seizure-free part of
 the seizure minutes in dataset/spikes_raw.
 
 Usage:
-    python -u src/cache_features.py                # all encoded patients
-    python -u src/cache_features.py chb01 chb03
-    python -u src/cache_features.py --bins
-    python -u src/cache_features.py --fft
-    python -u src/cache_features.py --gamma
-    SPIKES_ROOT=dataset/spikes_raw_peri python -u src/cache_features.py --peri [--fft]
+    python -u archive/cache_features.py                # all encoded patients
+    python -u archive/cache_features.py chb01 chb03
+    python -u archive/cache_features.py --bins
+    python -u archive/cache_features.py --fft
+    python -u archive/cache_features.py --gamma
+    SPIKES_ROOT=dataset/spikes_raw_peri python -u archive/cache_features.py --peri [--fft]
 """
 from __future__ import annotations
 

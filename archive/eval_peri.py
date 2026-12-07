@@ -9,15 +9,15 @@ flagged windows, placed at the window that completes it.
 Control (zone "bg"): the same fold models on the held-out recording's sampled
 non-seizure minutes, all at least 5 min from any seizure.
 
-Needs: SPIKES_ROOT=dataset/spikes_raw_peri python src/cache_features.py --peri [--fft]
+Needs: SPIKES_ROOT=dataset/spikes_raw_peri python archive/cache_features.py --peri [--fft]
 Writes analysis/stats/peri_<model>_k<K>.csv (per patient),
 peri_profile_<model>_k<K>.csv (by distance from the seizure) and per-window
 scores in fa_scores_peri_<model>/.
 
 Usage:
-    ALARM_RUN=5 python -u src/eval_peri.py svm
-    ALARM_RUN=5 python -u src/eval_peri.py fft
-    ALARM_RUN=5 SEED=0 python -u src/eval_peri.py snn
+    ALARM_RUN=5 python -u archive/eval_peri.py svm
+    ALARM_RUN=5 python -u archive/eval_peri.py fft
+    ALARM_RUN=5 SEED=0 python -u archive/eval_peri.py snn
 """
 from __future__ import annotations
 

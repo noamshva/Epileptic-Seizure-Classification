@@ -16,7 +16,7 @@ the resonator output swings above its usual level. The STDP layer reads these
 
 Same leave-one-recording-out protocol as the SVM and the SNN.
 
-Usage: python -u src/3d.run_classify_stdp_chbmit.py [chb01 ...]
+Usage: python -u archive/3d.run_classify_stdp_chbmit.py [chb01 ...]
 Env: T=100 EPOCHS=20 LR=0.002 LF=3 WMAX=1 SEED=0 WORKERS=4 TAG=
      FEATURE_LEVEL = band (default) | resonator
      INPUT = features (default) | bins      BURST_THETA=0

@@ -19,12 +19,12 @@ FINAL=1 is the frozen test: train on the seizure recordings plus all of
 encoder FREE_SEED=1 FREE_MINUTES=4). SEED picks the SNN seed.
 
 Usage:
-    python -u src/eval_false_alarms.py svm
-    AUGMENT=1 ALARM_RUN=5 python -u src/eval_false_alarms.py svm
-    FINAL=1 ALARM_RUN=5 SEED=0 python -u src/eval_false_alarms.py snn
-    python -u src/eval_false_alarms.py fft      # FFT band power + SVM (cache_features.py --fft)
-    python -u src/eval_false_alarms.py snn
-    INPUT=bins READOUT=membrane LR=0.002 CLIP=1 EPOCHS=60 python -u src/eval_false_alarms.py snn
+    python -u archive/eval_false_alarms.py svm
+    AUGMENT=1 ALARM_RUN=5 python -u archive/eval_false_alarms.py svm
+    FINAL=1 ALARM_RUN=5 SEED=0 python -u archive/eval_false_alarms.py snn
+    python -u archive/eval_false_alarms.py fft      # FFT band power + SVM (cache_features.py --fft)
+    python -u archive/eval_false_alarms.py snn
+    INPUT=bins READOUT=membrane LR=0.002 CLIP=1 EPOCHS=60 python -u archive/eval_false_alarms.py snn
 """
 from __future__ import annotations
 

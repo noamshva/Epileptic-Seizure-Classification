@@ -6,7 +6,7 @@ every spike and the output on held-out windows. With INPUT=bins the input
 normalisation is folded into the first layer, so the SCTNeurons receive the raw
 spike counts of the resonators.
 
-Usage: NEURON=sctn [INPUT=bins READOUT=membrane ...] python src/verify_sctn_classifier.py chb22 [n_windows]
+Usage: NEURON=sctn [INPUT=bins READOUT=membrane ...] python archive/verify_sctn_classifier.py chb22 [n_windows]
 """
 import importlib.util
 import sys

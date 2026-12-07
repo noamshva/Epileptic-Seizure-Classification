@@ -5,11 +5,11 @@ Replaces the SVM of 3.run_classify_chbmit.py with a three-layer spiking network
 Same features and same leave-one-recording-out protocol, so scores compare
 directly with svm_classifier_report.csv.
 
-Needs the feature cache: python -u src/cache_features.py
+Needs the feature cache: python -u archive/cache_features.py
 
 Usage:
-    python -u src/3c.run_classify_snn_chbmit.py                 # all cached patients
-    python -u src/3c.run_classify_snn_chbmit.py chb01 chb03
+    python -u archive/3c.run_classify_snn_chbmit.py                 # all cached patients
+    python -u archive/3c.run_classify_snn_chbmit.py chb01 chb03
 Env:
     INPUT = features (default) | bins   (bins: 10-ms spike counts per resonator,
                                          one time step per bin; needs cache_features.py --bins)

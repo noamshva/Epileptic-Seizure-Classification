@@ -7,12 +7,12 @@ reports performance per patient with BOTH:
   - stratified 5-fold               -- reference only (optimistic: 50%-overlap
                                        windows leak near-duplicates across folds)
 
-The comprehensive cross-patient comparison / figures live in src/2.analyze; this
+The comprehensive cross-patient comparison / figures live in archive/2.analyze; this
 file is just the classifier and its per-patient scorecard + confusion matrix.
 
 Usage:
-    python -u src/3.run_classify_chbmit.py                 # SVM, chb01
-    python -u src/3.run_classify_chbmit.py chb01 chb03     # specific patients
+    python -u archive/3.run_classify_chbmit.py                 # SVM, chb01
+    python -u archive/3.run_classify_chbmit.py chb01 chb03     # specific patients
 Env:
     FEATURE_LEVEL = band (default) | resonator
     CLASSIFIER    = svm (default) | rf | gb

@@ -4,7 +4,7 @@ Delay = end of the window that completes the first alarm (ALARM_RUN consecutive
 flagged windows, default threshold) minus the annotated seizure onset.
 
 Usage:
-    ALARM_RUN=5 python -u src/detection_delay.py svm_aug snn_aug fft_aug
+    ALARM_RUN=5 python -u archive/detection_delay.py svm_aug snn_aug fft_aug
 """
 from __future__ import annotations
 

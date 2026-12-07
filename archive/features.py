@@ -86,7 +86,7 @@ def load_cached(subject: str, feature_level: str = "band"):
     """(X, y, groups) from the cache written by cache_features.py."""
     p = cache_path(subject)
     if not p.is_file():
-        raise FileNotFoundError(f"{p} missing; run src/cache_features.py {subject}")
+        raise FileNotFoundError(f"{p} missing; run archive/cache_features.py {subject}")
     d = np.load(p)
     X = d["X_band"] if feature_level == "band" else d["X_res"]
     return X.astype(np.float64), d["y"].astype(int), d["groups"]
@@ -101,7 +101,7 @@ def load_bins(subject: str):
     """(X int16 [n, N_BINS, 280], y, groups) from cache_features.py --bins."""
     p = BINS_ROOT / f"{subject}.npz"
     if not p.is_file():
-        raise FileNotFoundError(f"{p} missing; run src/cache_features.py --bins {subject}")
+        raise FileNotFoundError(f"{p} missing; run archive/cache_features.py --bins {subject}")
     d = np.load(p)
     return d["X_bins"], d["y"].astype(int), d["groups"]
 

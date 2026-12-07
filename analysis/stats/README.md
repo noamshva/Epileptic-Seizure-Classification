@@ -1,6 +1,6 @@
 # stats/
 
-Numerical outputs from `src/2.analyze_chbmit.py`.
+Numerical outputs from `archive/2.analyze_chbmit.py`.
 
 | File | Content |
 |---|---|

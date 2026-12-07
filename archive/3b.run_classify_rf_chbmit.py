@@ -1,15 +1,15 @@
 """Alternative classical classifier: Random Forest on SCTN burstiness features.
 
-Same harness as src/3.run_classify_chbmit.py (per-patient, honest LORO +
+Same harness as archive/3.run_classify_chbmit.py (per-patient, honest LORO +
 stratified reference, confusion matrix) but with a Random Forest instead of the
 SVM — a quick check that the FFT-vs-SCTN / seizure-detection story is not an
 artifact of one classifier. Writes output_data/results/rf_classifier_report.csv
 and rf_confusion_matrix.png.
 
 Usage:
-    python -u src/3b.run_classify_rf_chbmit.py [chb01 chb03 ...]
+    python -u archive/3b.run_classify_rf_chbmit.py [chb01 chb03 ...]
 
-(An SNN classifier would be the natural src/3c on the SNN branch, once we leave
+(An SNN classifier would be the natural archive/3c on the SNN branch, once we leave
 the classical-classifier branch.)
 """
 import importlib.util

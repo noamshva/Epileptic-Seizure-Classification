@@ -8,8 +8,8 @@ are unchanged.
 Writes analysis/stats/snn_quantization_<features|bins>.csv.
 
 Usage:
-    python -u src/snn_quantization.py
-    INPUT=bins READOUT=membrane LR=0.002 CLIP=1 EPOCHS=60 python -u src/snn_quantization.py
+    python -u archive/snn_quantization.py
+    INPUT=bins READOUT=membrane LR=0.002 CLIP=1 EPOCHS=60 python -u archive/snn_quantization.py
 """
 from __future__ import annotations
 

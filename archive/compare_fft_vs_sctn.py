@@ -12,8 +12,8 @@ Outputs (under PIPELINE_DATA_ROOT or the repo, in analysis/stats/):
                                     (all patients and the n_rec>=5 subset)
 
 Usage:
-    python -u src/compare_fft_vs_sctn.py               # all 24 patients
-    python -u src/compare_fft_vs_sctn.py chb01 chb03   # a subset
+    python -u archive/compare_fft_vs_sctn.py               # all 24 patients
+    python -u archive/compare_fft_vs_sctn.py chb01 chb03   # a subset
 Env:
     SPIKES_ROOT = spike folder to compare (e.g. dataset/spikes_raw_fs100)
     TAG = suffix for the output files, so encodings do not overwrite each other

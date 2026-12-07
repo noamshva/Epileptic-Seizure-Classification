@@ -312,6 +312,23 @@ def false_detections(tbl):
     _done(fig, "fig_false_detections")
 
 
+def near_seizures(profiles):
+    """profiles: {method: DataFrame with zone, from_s, alarms_per_h}, in steps of one minute around the seizures."""
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+    for name, d in profiles.items():
+        for ax, zone, sign in zip(axes, ("pre", "post"), (-1, 1)):
+            z = d[(d.zone == zone) & (d.from_s < 300)].sort_values("from_s")
+            ax.plot(sign * (z.from_s / 60 + 0.5), z.alarms_per_h, marker="o", label=name)
+    axes[0].set_title("Before the Seizure Start"); axes[0].set_xlabel("Minutes before the seizure start")
+    axes[1].set_title("After the Seizure End"); axes[1].set_xlabel("Minutes after the seizure end")
+    axes[0].set_xticks(range(-5, 1), [str(-v) for v in range(-5, 1)]); axes[1].set_xticks(range(0, 6))
+    axes[0].set_ylabel("Detections per hour")
+    for ax in axes:
+        ax.grid(alpha=0.3)
+    axes[0].legend()
+    _done(fig, "fig_near_seizures")
+
+
 def weight_precision(means):
     """means: Series of the mean AUC for 'float', 'bits8', ..., 'bits2'."""
     fig, ax = plt.subplots(figsize=(7, 4))
